@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+venv/
+.venv/
+env/
+.env
+
+# Secrets
+backend/.env
+
+# Database & job state
+backend/jobs.db
+backend/jobs.db-shm
+backend/jobs.db-wal
+
+# Pipeline working directories
+backend/uploads/
+backend/outputs/
+
+# Node.js
+node_modules/
+frontend/node_modules/
+
+# Vite / build output
+frontend/dist/
+frontend/.vite/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tmp
+~$*
+.vscode/
+.idea/
+
+# Logs
+*.log

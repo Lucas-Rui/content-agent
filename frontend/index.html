@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProMazo — Content Agent</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            promazo: {
+              navy:       '#1B4F72',
+              'navy-dark':'#154360',
+              'navy-light':'#2471A3',
+              gold:       '#F39C12',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .drop-hover { border-color: #F39C12 !important; background: #FFFBEB !important; }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
+
+  <!-- ── Header ── -->
+  <header class="bg-[#1B4F72] shadow-lg">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-[#F39C12] flex items-center justify-center">
+          <span class="text-white font-bold text-lg leading-none">P</span>
+        </div>
+        <div>
+          <span class="text-white font-bold text-xl">ProMazo</span>
+          <span class="text-yellow-200 text-sm ml-2 opacity-90">Content Agent</span>
+        </div>
+      </div>
+      <p class="text-slate-300 text-sm hidden sm:block">AI-powered short-form clips from executive interviews</p>
+    </div>
+  </header>
+
+  <!-- ── Main ── -->
+  <main class="flex-1 px-4 py-10">
+
+    <!-- ════ UPLOAD SECTION ════ -->
+    <div id="section-upload" class="section active max-w-2xl mx-auto">
+      <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold text-[#1B4F72] mb-2">Create Your Short-Form Clip</h1>
+        <p class="text-slate-500">Upload an interview video and let AI find the best 60-second moment for TikTok.</p>
+      </div>
+
+      <!-- Mode tabs -->
+      <div class="flex rounded-lg border border-slate-200 overflow-hidden mb-5 bg-white shadow-sm">
+        <button id="tab-file" onclick="switchTab('file')"
+          class="flex-1 py-3 text-sm font-medium bg-[#1B4F72] text-white transition-colors duration-150">
+          Upload File
+        </button>
+        <button id="tab-url" onclick="switchTab('url')"
+          class="flex-1 py-3 text-sm font-medium text-slate-500 hover:bg-slate-50 transition-colors duration-150">
+          Video URL
+        </button>
+      </div>
+
+      <!-- File drop zone -->
+      <div id="mode-file"
+        class="bg-white rounded-xl border-2 border-dashed border-slate-300 p-8 text-center cursor-pointer hover:border-[#2471A3] transition-colors duration-150 mb-4 shadow-sm"
+        onclick="document.getElementById('video-input').click()"
+        ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <input type="file" id="video-input" accept="video/mp4,video/*" class="hidden" onchange="onFileSelect(event)" />
+        <div id="drop-empty">
+          <div class="text-5xl mb-3">📹</div>
+          <p class="font-medium text-slate-600">Drag &amp; drop your MP4 here</p>
+          <p class="text-sm text-slate-400 mt-1">or click to browse</p>
+        </div>
+        <div id="drop-filled" class="hidden">
+          <div class="text-5xl mb-3">🎬</div>
+          <p id="file-name" class="font-semibold text-[#1B4F72]"></p>
+          <p id="file-size" class="text-sm text-slate-400 mt-1"></p>
+        </div>
+      </div>
+
+      <!-- URL input -->
+      <div id="mode-url" class="hidden bg-white rounded-xl border border-slate-200 p-5 mb-4 shadow-sm">
+        <label class="block text-sm font-semibold text-slate-700 mb-2">Video URL</label>
+        <input type="url" id="video-url-input" placeholder="https://example.com/interview.mp4"
+          class="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2471A3] focus:border-transparent transition-all" />
+        <p class="text-xs text-slate-400 mt-2">Direct link to an MP4 video file</p>
+      </div>
+
+      <!-- Transcript (optional) -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 mb-5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-sm font-semibold text-slate-700">
+            Transcript <span class="font-normal text-slate-400">(optional · .txt)</span>
+          </label>
+          <button id="remove-transcript-btn" onclick="removeTranscript()" class="text-xs text-slate-400 hover:text-red-500 transition-colors hidden">Remove</button>
+        </div>
+        <div id="transcript-empty">
+          <button onclick="document.getElementById('transcript-input').click()"
+            class="w-full border border-dashed border-slate-300 rounded-lg py-3 text-sm text-slate-400 hover:border-[#2471A3] hover:text-[#1B4F72] transition-colors duration-150">
+            + Add transcript for better clip selection
+          </button>
+          <input type="file" id="transcript-input" accept=".txt,text/plain" class="hidden" onchange="onTranscriptSelect(event)" />
+        </div>
+        <div id="transcript-filled" class="hidden items-center gap-2 text-sm text-[#1B4F72] bg-blue-50 rounded-lg px-3 py-2">
+          <span>📄</span>
+          <span id="transcript-name" class="font-medium"></span>
+        </div>
+      </div>
+
+      <button id="generate-btn" onclick="startProcessing()"
+        class="w-full bg-[#1B4F72] text-white font-semibold py-4 rounded-lg hover:bg-[#154360] transition-colors duration-150 text-base disabled:opacity-50 disabled:cursor-not-allowed">
+        Generate Short Clip
+      </button>
+      <p id="upload-error" class="hidden mt-3 text-center text-sm text-red-500"></p>
+    </div>
+
+
+    <!-- ════ PROCESSING SECTION ════ -->
+    <div id="section-processing" class="section max-w-xl mx-auto text-center">
+      <div id="proc-icon" class="text-6xl mb-4">⚙️</div>
+      <h2 id="proc-label" class="text-2xl font-bold text-[#1B4F72] mb-1">Processing</h2>
+      <p id="proc-message" class="text-slate-500 text-sm mb-6"></p>
+
+      <div class="w-full bg-slate-200 rounded-full h-3 mb-8 overflow-hidden">
+        <div id="progress-bar" class="bg-[#1B4F72] h-3 rounded-full transition-all duration-700 ease-out" style="width:0%"></div>
+      </div>
+
+      <div id="steps-row" class="flex justify-between items-start px-2"></div>
+    </div>
+
+
+    <!-- ════ RESULT SECTION ════ -->
+    <div id="section-result" class="section max-w-5xl mx-auto">
+
+      <div class="bg-green-50 border border-green-200 rounded-xl px-5 py-4 flex items-center gap-3 mb-6">
+        <span class="text-2xl">🎉</span>
+        <div>
+          <p class="font-semibold text-green-800">Your clip is ready!</p>
+          <p class="text-sm text-green-600">Review the content below, then download or request revisions.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Video + actions -->
+        <div class="space-y-4">
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200">
+            <video id="result-video" controls class="w-full bg-black" style="max-height:390px"></video>
+          </div>
+          <a id="download-btn" href="#" download
+            class="block w-full text-center bg-[#1B4F72] text-white font-semibold py-3 rounded-lg hover:bg-[#154360] transition-colors duration-150">
+            Download Clip
+          </a>
+          <button onclick="resetToUpload()"
+            class="w-full bg-white text-[#1B4F72] font-semibold py-3 rounded-lg border-2 border-[#1B4F72] hover:bg-slate-50 transition-colors duration-150">
+            Start Over
+          </button>
+        </div>
+
+        <!-- Metadata -->
+        <div class="space-y-4">
+
+          <!-- Title -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400">Thumbnail Title</h3>
+              <button onclick="copyEl('result-title')" class="text-xs text-[#2471A3] hover:text-[#1B4F72] font-medium transition-colors">Copy</button>
+            </div>
+            <p id="result-title" class="text-[#1B4F72] font-bold text-lg leading-snug"></p>
+          </div>
+
+          <!-- Caption -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400">Caption</h3>
+              <button onclick="copyEl('result-caption')" class="text-xs text-[#2471A3] hover:text-[#1B4F72] font-medium transition-colors">Copy</button>
+            </div>
+            <p id="result-caption" class="text-slate-700 text-sm leading-relaxed"></p>
+          </div>
+
+          <!-- Hashtags -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400">Hashtags</h3>
+              <button onclick="copyHashtags()" class="text-xs text-[#2471A3] hover:text-[#1B4F72] font-medium transition-colors">Copy All</button>
+            </div>
+            <div id="result-hashtags" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- On-screen quotes -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">On-Screen Quotes</h3>
+            <ol id="result-quotes" class="space-y-3"></ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revision panel -->
+      <div class="bg-white rounded-xl border-2 border-dashed border-slate-200 p-6 mt-6">
+        <h3 class="font-semibold text-slate-700 mb-1">Request Revision</h3>
+        <p class="text-sm text-slate-400 mb-3">Send feedback to the agent — it will re-select and regenerate the clip.</p>
+        <textarea id="revision-text" rows="3"
+          placeholder="e.g. Focus more on the leadership advice near minute 12. Make the caption more casual."
+          class="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2471A3] resize-none mb-3 transition-all"></textarea>
+        <button onclick="submitRevision()"
+          class="bg-[#F39C12] text-white font-semibold px-6 py-3 rounded-lg hover:bg-amber-500 transition-colors duration-150">
+          Request Revision
+        </button>
+      </div>
+    </div>
+
+
+    <!-- ════ ERROR SECTION ════ -->
+    <div id="section-error" class="section max-w-xl mx-auto text-center">
+      <div class="bg-white rounded-xl border border-red-200 shadow-sm p-8 mb-6">
+        <div class="text-5xl mb-4">❌</div>
+        <h2 class="text-xl font-bold text-red-700 mb-2">Something went wrong</h2>
+        <p id="error-msg" class="text-red-600 text-sm"></p>
+      </div>
+      <button onclick="resetToUpload()"
+        class="bg-[#1B4F72] text-white font-semibold px-8 py-3 rounded-lg hover:bg-[#154360] transition-colors duration-150">
+        Try Again
+      </button>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-slate-200 py-4 text-center text-xs text-slate-400">
+    ProMazo Content Agent &mdash; Powered by OpenAI
+  </footer>
+
+  <!-- ── JavaScript ── -->
+  <script>
+    const API = 'http://localhost:8000';
+
+    const STEPS = [
+      { status: 'pending',      label: 'Uploading',    icon: '📤' },
+      { status: 'transcribing', label: 'Transcribing', icon: '🎙️' },
+      { status: 'analyzing',    label: 'Analyzing',    icon: '🧠' },
+      { status: 'processing',   label: 'Cutting',      icon: '✂️' },
+      { status: 'generating',   label: 'Writing',      icon: '✍️' },
+      { status: 'completed',    label: 'Done!',        icon: '✅' },
+    ];
+    const STATUS_ORDER = STEPS.map(s => s.status);
+
+    // ── State ──
+    let mode = 'file';
+    let videoFile = null;
+    let transcriptFile = null;
+    let jobId = null;
+    let pollTimer = null;
+    let hashtags = [];
+
+    // ── Section routing ──
+    function show(name) {
+      document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+      document.getElementById('section-' + name).classList.add('active');
+    }
+
+    // ── Tab switching ──
+    function switchTab(t) {
+      mode = t;
+      const isFile = t === 'file';
+      document.getElementById('mode-file').style.display = isFile ? '' : 'none';
+      document.getElementById('mode-url').style.display  = isFile ? 'none' : '';
+      styleTab('tab-file', isFile);
+      styleTab('tab-url',  !isFile);
+    }
+    function styleTab(id, active) {
+      document.getElementById(id).className =
+        'flex-1 py-3 text-sm font-medium transition-colors duration-150 ' +
+        (active ? 'bg-[#1B4F72] text-white' : 'text-slate-500 hover:bg-slate-50');
+    }
+
+    // ── File / drag-drop ──
+    function onFileSelect(e) {
+      const f = e.target.files[0];
+      if (f) applyVideoFile(f);
+    }
+    function applyVideoFile(f) {
+      videoFile = f;
+      document.getElementById('drop-empty').classList.add('hidden');
+      document.getElementById('drop-filled').classList.remove('hidden');
+      document.getElementById('file-name').textContent = f.name;
+      document.getElementById('file-size').textContent =
+        (f.size / 1024 / 1024).toFixed(1) + ' MB — click to change';
+    }
+    function onDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drop-hover');
+    }
+    function onDragLeave(e) {
+      e.currentTarget.classList.remove('drop-hover');
+    }
+    function onDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drop-hover');
+      const f = e.dataTransfer.files[0];
+      if (f && f.type.startsWith('video/')) applyVideoFile(f);
+    }
+
+    // ── Transcript ──
+    function onTranscriptSelect(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      transcriptFile = f;
+      document.getElementById('transcript-empty').classList.add('hidden');
+      document.getElementById('transcript-filled').style.display = 'flex';
+      document.getElementById('transcript-name').textContent = f.name;
+      document.getElementById('remove-transcript-btn').classList.remove('hidden');
+    }
+    function removeTranscript() {
+      transcriptFile = null;
+      document.getElementById('transcript-input').value = '';
+      document.getElementById('transcript-empty').classList.remove('hidden');
+      document.getElementById('transcript-filled').style.display = 'none';
+      document.getElementById('remove-transcript-btn').classList.add('hidden');
+    }
+
+    // ── Start processing ──
+    async function startProcessing() {
+      const url = document.getElementById('video-url-input').value.trim();
+      if (mode === 'file' && !videoFile) return setUploadError('Please select a video file.');
+      if (mode === 'url'  && !url)       return setUploadError('Please enter a video URL.');
+
+      document.getElementById('generate-btn').disabled = true;
+      setUploadError('');
+
+      const form = new FormData();
+      if (mode === 'file') form.append('video_file', videoFile);
+      else                 form.append('video_url', url);
+      if (transcriptFile)  form.append('transcript_file', transcriptFile);
+
+      try {
+        const res = await fetch(`${API}/api/process`, { method: 'POST', body: form });
+        if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'Server error'); }
+        const data = await res.json();
+        jobId = data.job_id;
+        buildStepsRow();
+        show('processing');
+        startPolling(jobId);
+      } catch (err) {
+        document.getElementById('generate-btn').disabled = false;
+        setUploadError(err.message || 'Cannot connect to backend. Is it running on port 8000?');
+      }
+    }
+
+    // ── Polling ──
+    function startPolling(id) {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`${API}/api/status/${id}`);
+          if (!res.ok) throw new Error();
+          const job = await res.json();
+          syncProcessingUI(job);
+          if (job.status === 'completed') {
+            clearInterval(pollTimer);
+            renderResult(job);
+            show('result');
+          } else if (job.status === 'failed') {
+            clearInterval(pollTimer);
+            showError(job.error || 'Processing failed.');
+          }
+        } catch {
+          clearInterval(pollTimer);
+          showError('Lost connection to server. Please refresh.');
+        }
+      }, 2500);
+    }
+
+    // ── Processing UI ──
+    function buildStepsRow() {
+      const row = document.getElementById('steps-row');
+      row.innerHTML = STEPS.slice(0, -1).map((s, i) => `
+        <div class="flex flex-col items-center gap-1 flex-1">
+          <div id="sc${i}" class="w-7 h-7 rounded-full text-xs flex items-center justify-center font-semibold bg-slate-200 text-slate-400 transition-all duration-300">${i + 1}</div>
+          <span id="sl${i}" class="text-xs text-center text-slate-400 hidden sm:block">${s.label}</span>
+        </div>`).join('');
+    }
+
+    function syncProcessingUI(job) {
+      const idx = STATUS_ORDER.indexOf(job.status);
+      const step = STEPS[idx] || STEPS[0];
+      document.getElementById('proc-icon').textContent    = step.icon;
+      document.getElementById('proc-label').textContent   = step.label;
+      document.getElementById('proc-message').textContent = job.message;
+      document.getElementById('progress-bar').style.width = job.progress + '%';
+
+      STEPS.slice(0, -1).forEach((_, i) => {
+        const circle = document.getElementById('sc' + i);
+        const label  = document.getElementById('sl' + i);
+        if (!circle) return;
+        if (i < idx) {
+          circle.className = 'w-7 h-7 rounded-full text-xs flex items-center justify-center font-semibold bg-[#1B4F72] text-white transition-all duration-300';
+          circle.textContent = '✓';
+        } else if (i === idx) {
+          circle.className = 'w-7 h-7 rounded-full text-xs flex items-center justify-center font-semibold bg-[#F39C12] text-white ring-4 ring-yellow-200 transition-all duration-300';
+          circle.textContent = i + 1;
+        } else {
+          circle.className = 'w-7 h-7 rounded-full text-xs flex items-center justify-center font-semibold bg-slate-200 text-slate-400 transition-all duration-300';
+          circle.textContent = i + 1;
+        }
+        if (label) label.className = 'text-xs text-center hidden sm:block ' + (i === idx ? 'text-[#1B4F72] font-semibold' : 'text-slate-400');
+      });
+    }
+
+    // ── Render result ──
+    function renderResult(job) {
+      document.getElementById('result-video').src   = API + job.video_url;
+      document.getElementById('download-btn').href  = `${API}/api/download/${job.job_id}`;
+      document.getElementById('result-title').textContent   = job.title   || '';
+      document.getElementById('result-caption').textContent = job.caption || '';
+
+      hashtags = job.hashtags || [];
+      document.getElementById('result-hashtags').innerHTML =
+        hashtags.map(h => `<span class="bg-blue-50 text-[#1B4F72] text-xs font-medium px-3 py-1 rounded-full">#${h}</span>`).join('');
+
+      document.getElementById('result-quotes').innerHTML =
+        (job.key_quotes || []).map((q, i) => `
+          <li class="flex gap-3 text-sm">
+            <span class="shrink-0 w-5 h-5 rounded-full bg-[#F39C12] text-white text-xs flex items-center justify-center font-bold mt-0.5">${i + 1}</span>
+            <span class="text-slate-700 leading-relaxed italic">"${q}"</span>
+          </li>`).join('');
+    }
+
+    // ── Revision ──
+    async function submitRevision() {
+      const comments = document.getElementById('revision-text').value.trim();
+      if (!comments || !jobId) return;
+      const form = new FormData();
+      form.append('comments', comments);
+      try {
+        const res = await fetch(`${API}/api/revise/${jobId}`, { method: 'POST', body: form });
+        if (!res.ok) throw new Error('Revision request failed.');
+        const data = await res.json();
+        jobId = data.job_id;
+        document.getElementById('revision-text').value = '';
+        buildStepsRow();
+        show('processing');
+        startPolling(jobId);
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // ── Utilities ──
+    function copyEl(id) {
+      navigator.clipboard.writeText(document.getElementById(id).textContent)
+        .then(() => flashBtn(event.target));
+    }
+    function copyHashtags() {
+      navigator.clipboard.writeText(hashtags.map(h => '#' + h).join(' '))
+        .then(() => flashBtn(event.target));
+    }
+    function flashBtn(btn) {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = orig, 2000);
+    }
+    function setUploadError(msg) {
+      const el = document.getElementById('upload-error');
+      el.textContent = msg;
+      el.classList.toggle('hidden', !msg);
+    }
+    function showError(msg) {
+      document.getElementById('error-msg').textContent = msg;
+      show('error');
+    }
+    function resetToUpload() {
+      if (pollTimer) clearInterval(pollTimer);
+      jobId = null; videoFile = null; transcriptFile = null; hashtags = [];
+      document.getElementById('generate-btn').disabled = false;
+      document.getElementById('video-input').value = '';
+      document.getElementById('video-url-input').value = '';
+      document.getElementById('drop-empty').classList.remove('hidden');
+      document.getElementById('drop-filled').classList.add('hidden');
+      removeTranscript();
+      setUploadError('');
+      show('upload');
+    }
+  </script>
+</body>
+</html>
